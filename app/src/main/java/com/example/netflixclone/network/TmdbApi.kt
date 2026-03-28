@@ -1,7 +1,9 @@
 package com.example.netflixclone.network
 
 import com.example.netflixclone.model.MovieResponse
+import com.example.netflixclone.model.VideoResponse
 import retrofit2.http.GET
+import retrofit2.http.Path
 import retrofit2.http.Query
 
 interface TmdbApi {
@@ -27,4 +29,10 @@ interface TmdbApi {
         @Query("api_key") apiKey: String,
         @Query("query") query: String
     ): MovieResponse
+
+    @GET("movie/{id}/videos")
+    suspend fun getVideos(
+        @Path("id") movieId: Int,
+        @Query("api_key") apiKey: String
+    ): VideoResponse
 }

@@ -53,4 +53,12 @@ class MovieViewModel : ViewModel() {
                 .onFailure { _error.value = it.message }
         }
     }
+
+    fun openTrailer(movieId: Int, onKey: (String?) -> Unit) {
+        viewModelScope.launch {
+            repository.getTrailer(movieId)
+                .onSuccess { onKey(it) }
+                .onFailure { onKey(null) }
+        }
+    }
 }

@@ -39,4 +39,16 @@ class MovieRepository {
             Result.failure(e)
         }
     }
+
+    suspend fun getTrailer(movieId: Int): Result<String?> {
+        return try {
+            val videos = api.getVideos(movieId, apiKey).results
+            val trailer = videos.firstOrNull {
+                it.site == "YouTube" && it.type == "Trailer"
+            }
+            Result.success(trailer?.key)
+        } catch (e: Exception) {
+            Result.failure(e)
+        }
+    }
 }

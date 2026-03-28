@@ -1,6 +1,7 @@
 package com.example.netflixclone.ui
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
@@ -32,6 +33,13 @@ fun HomeScreen(viewModel: MovieViewModel = viewModel()) {
     val searchResults by viewModel.searchResults.collectAsState()
     val isLoading by viewModel.isLoading.collectAsState()
     var searchQuery by remember { mutableStateOf("") }
+    var selectedMovie by remember { mutableStateOf<Movie?>(null) }
+
+    // Show detail screen if movie selected
+    selectedMovie?.let { movie ->
+        DetailScreen(movie = movie, onBack = { selectedMovie = null })
+        return
+    }
 
     Column(
         modifier = Modifier
@@ -39,7 +47,6 @@ fun HomeScreen(viewModel: MovieViewModel = viewModel()) {
             .background(Color.Black)
             .systemBarsPadding()
     ) {
-        // Netflix-style top bar
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -55,7 +62,6 @@ fun HomeScreen(viewModel: MovieViewModel = viewModel()) {
             )
         }
 
-        // Search bar
         OutlinedTextField(
             value = searchQuery,
             onValueChange = {
@@ -84,7 +90,6 @@ fun HomeScreen(viewModel: MovieViewModel = viewModel()) {
                 CircularProgressIndicator(color = Color(0xFFE50914))
             }
         } else if (searchQuery.isNotBlank() && searchResults.isNotEmpty()) {
-            // Search results
             Text(
                 "Search Results",
                 color = Color.White,
@@ -94,38 +99,31 @@ fun HomeScreen(viewModel: MovieViewModel = viewModel()) {
             )
             LazyColumn {
                 items(searchResults) { movie ->
-                    MovieListItem(movie)
+                    MovieListItem(movie, onClick = { selectedMovie = movie })
                 }
             }
         } else {
-            // Main content
             LazyColumn(modifier = Modifier.fillMaxSize()) {
                 item {
-                    // Hero banner — first trending movie
                     trending.firstOrNull()?.let { movie ->
-                        HeroBanner(movie)
+                        HeroBanner(movie, onClick = { selectedMovie = movie })
                     }
                 }
-                item {
-                    MovieRow(title = "Trending This Week", movies = trending)
-                }
-                item {
-                    MovieRow(title = "Popular", movies = popular)
-                }
-                item {
-                    MovieRow(title = "Top Rated", movies = topRated)
-                }
+                item { MovieRow("Trending This Week", trending) { selectedMovie = it } }
+                item { MovieRow("Popular", popular) { selectedMovie = it } }
+                item { MovieRow("Top Rated", topRated) { selectedMovie = it } }
             }
         }
     }
 }
 
 @Composable
-fun HeroBanner(movie: Movie) {
+fun HeroBanner(movie: Movie, onClick: () -> Unit) {
     Box(
         modifier = Modifier
             .fillMaxWidth()
             .height(220.dp)
+            .clickable { onClick() }
     ) {
         AsyncImage(
             model = "${RetrofitClient.IMAGE_BASE_URL}${movie.backdropPath}",
@@ -133,7 +131,6 @@ fun HeroBanner(movie: Movie) {
             modifier = Modifier.fillMaxSize(),
             contentScale = ContentScale.Crop
         )
-        // Dark overlay
         Box(
             modifier = Modifier
                 .fillMaxSize()
@@ -144,23 +141,14 @@ fun HeroBanner(movie: Movie) {
                 .align(Alignment.BottomStart)
                 .padding(16.dp)
         ) {
-            Text(
-                text = movie.title,
-                color = Color.White,
-                fontSize = 22.sp,
-                fontWeight = FontWeight.Bold
-            )
-            Text(
-                text = "⭐ ${String.format("%.1f", movie.voteAverage)}",
-                color = Color.Yellow,
-                fontSize = 14.sp
-            )
+            Text(movie.title, color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+            Text("⭐ ${String.format("%.1f", movie.voteAverage)}", color = Color.Yellow, fontSize = 14.sp)
         }
     }
 }
 
 @Composable
-fun MovieRow(title: String, movies: List<Movie>) {
+fun MovieRow(title: String, movies: List<Movie>, onClick: (Movie) -> Unit) {
     Column(modifier = Modifier.padding(vertical = 8.dp)) {
         Text(
             text = title,
@@ -174,30 +162,32 @@ fun MovieRow(title: String, movies: List<Movie>) {
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             items(movies) { movie ->
-                MovieCard(movie)
+                MovieCard(movie, onClick = { onClick(movie) })
             }
         }
     }
 }
 
 @Composable
-fun MovieCard(movie: Movie) {
+fun MovieCard(movie: Movie, onClick: () -> Unit) {
     AsyncImage(
         model = "${RetrofitClient.IMAGE_BASE_URL}${movie.posterPath}",
         contentDescription = movie.title,
         modifier = Modifier
             .width(120.dp)
             .height(180.dp)
-            .clip(RoundedCornerShape(8.dp)),
+            .clip(RoundedCornerShape(8.dp))
+            .clickable { onClick() },
         contentScale = ContentScale.Crop
     )
 }
 
 @Composable
-fun MovieListItem(movie: Movie) {
+fun MovieListItem(movie: Movie, onClick: () -> Unit) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
+            .clickable { onClick() }
             .padding(horizontal = 16.dp, vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -214,18 +204,9 @@ fun MovieListItem(movie: Movie) {
         Column(modifier = Modifier.weight(1f)) {
             Text(movie.title, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 15.sp)
             Spacer(Modifier.height(4.dp))
-            Text(
-                movie.overview,
-                color = Color.Gray,
-                fontSize = 12.sp,
-                maxLines = 3
-            )
+            Text(movie.overview, color = Color.Gray, fontSize = 12.sp, maxLines = 3)
             Spacer(Modifier.height(4.dp))
-            Text(
-                "⭐ ${String.format("%.1f", movie.voteAverage)}",
-                color = Color.Yellow,
-                fontSize = 12.sp
-            )
+            Text("⭐ ${String.format("%.1f", movie.voteAverage)}", color = Color.Yellow, fontSize = 12.sp)
         }
     }
     HorizontalDivider(color = Color.DarkGray, thickness = 0.5.dp)
